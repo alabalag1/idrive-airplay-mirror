@@ -15,8 +15,11 @@ PLIST     ?= $(shell brew --prefix libplist 2>/dev/null)
 PLIST_SRC ?=
 PLIST_DEFS ?= -DPLIST_210 -DPLIST_230
 
-LIB_SRCS = $(wildcard $(UXPLAY)/lib/*.c) $(wildcard $(UXPLAY)/lib/mdnsd/*.c) \
-           $(wildcard $(UXPLAY)/lib/playfair/*.c) $(wildcard $(UXPLAY)/lib/llhttp/*.c)
+# uxplay-fixes/ replaces UxPlay files that need changes for the car (byteutils.c: alignment-safe reads; the
+# original faults with SIGBUS on the head unit's ARMv7 QNX).
+FIXES    = $(wildcard uxplay-fixes/*.c)
+LIB_SRCS = $(filter-out $(addprefix $(UXPLAY)/lib/,$(notdir $(FIXES))),$(wildcard $(UXPLAY)/lib/*.c)) $(FIXES) \
+           $(wildcard $(UXPLAY)/lib/mdnsd/*.c) $(wildcard $(UXPLAY)/lib/playfair/*.c) $(wildcard $(UXPLAY)/lib/llhttp/*.c)
 SRCS     = airplay_mirrord.c $(LIB_SRCS)
 
 ifneq ($(PLIST_SRC),)

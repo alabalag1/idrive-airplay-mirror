@@ -100,6 +100,10 @@ QNX 6.5 / gcc 4.4.2 quirks this works around:
 - `qnx/compat.h` adds `TCP_KEEPINTVL` / `TCP_KEEPCNT` and a `__builtin_unreachable` fallback.
 - OpenSSL 4.x headers use `deprecated("msg")`, which gcc 4.4 can't parse; 3.5 checks the gcc version.
 - OpenSSL's AF_ALG engine is Linux-only (`no-afalgeng`).
+- **Misaligned reads crash the car** (SIGBUS; found on the G30 on 2026-10-30, right after the first video packet).
+  UxPlay's `byteutils.c` reads through cast pointers at arbitrary packet offsets, so `uxplay-fixes/byteutils.c`
+  replaces it with `memcpy` reads. The Makefile builds it instead of UxPlay's. Test:
+  `cc -fsanitize=alignment -fno-sanitize-recover=all -IUxPlay/lib tests/test_byteutils.c uxplay-fixes/byteutils.c`
 
 ## Install on the car
 
