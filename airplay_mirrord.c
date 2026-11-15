@@ -33,6 +33,7 @@
 #include "logger.h"
 #include "raop.h"
 #include "stream.h"
+#include "sps.h"
 
 static const char *g_name = "iDrive";
 static const char *g_mac = "02:4e:42:54:41:44";   /* locally administered; fixed so the phone sees one device */
@@ -46,6 +47,8 @@ static raop_t *g_raop = NULL;
 static dnssd_t *g_dnssd = NULL;
 static int g_sink = -1;
 static FILE *g_fp = NULL;
+static unsigned g_size[2];                     /* last size sent to the sink */
+static unsigned short g_port;
 static time_t g_last_connect = 0;
 static volatile int g_open_conns = 0;
 static volatile bool g_reset_httpd = false;
@@ -68,6 +71,7 @@ static void sink_close(const char *why) {
     if (g_sink >= 0) {
         close(g_sink);
         g_sink = -1;
+        g_size[0] = g_size[1] = 0;
         logmsg("sink closed (%s)", why);
     }
 }
@@ -122,11 +126,22 @@ static void sink_send(unsigned char type, const unsigned char *payload, uint32_t
     if (!write_all(g_sink, hdr, sizeof(hdr)) || !write_all(g_sink, payload, len)) sink_close("write failed");
 }
 
+static void send_size(unsigned w, unsigned h) {
+    unsigned char p[4] = {(unsigned char)(w >> 8), (unsigned char)w, (unsigned char)(h >> 8), (unsigned char)h};
+    sink_send(1, p, sizeof(p));
+    if (g_sink >= 0 || g_fp) { g_size[0] = w; g_size[1] = h; }
+}
+
 /* ---------- raop callbacks ---------- */
 
 static void video_process(void *cls, raop_ntp_t *ntp, video_decode_struct *data) {
     (void)cls; (void)ntp;
     if (data->is_h265) return;                   /* never advertised; ignore if a client tries */
+    unsigned w, h;
+    if (sps_size(data->data, (size_t)data->data_len, &w, &h) && (w != g_size[0] || h != g_size[1])) {
+        logmsg("stream size now %ux%u", w, h); /* the phone rotated: UxPlay only reports the first size */
+        send_size(w, h);
+    }
     sink_send(2, data->data, (uint32_t)data->data_len);
 }
 
@@ -136,9 +151,7 @@ static int video_set_codec_and_size(void *cls, video_codec_t codec, unsigned sho
     (void)cls; (void)x_offset; (void)y_offset;
     logmsg("stream %s %ux%u (source %ux%u)", codec == VIDEO_CODEC_H265 ? "H.265" : "H.264",
            width, height, width_source, height_source);
-    unsigned char p[4] = {(unsigned char)(width >> 8), (unsigned char)width,
-                          (unsigned char)(height >> 8), (unsigned char)height};
-    sink_send(1, p, sizeof(p));
+    send_size(width, height);
     return codec == VIDEO_CODEC_H265 ? -1 : 0;
 }
 
@@ -221,6 +234,34 @@ static int start_dnssd(void) {
     return 0;
 }
 
+/* The address the bundled mdnsd advertises: it asks the routing table once, at start (mdns_get_default_ipv4). At
+   boot the car's hotspot (uap0, 172.16.224.1) may not be up yet, so the phone never sees "iDrive"; recheck it. */
+static uint32_t mdns_ipv4(void) {
+    uint32_t addr = 0;
+    int fd = socket(AF_INET, SOCK_DGRAM, 0);
+    if (fd < 0) return 0;
+    struct sockaddr_in sa, local;
+    socklen_t len = sizeof(local);
+    memset(&sa, 0, sizeof(sa));
+    sa.sin_family = AF_INET;
+    sa.sin_port = htons(5353);
+    sa.sin_addr.s_addr = inet_addr("224.0.0.251");
+    if (connect(fd, (struct sockaddr *)&sa, sizeof(sa)) == 0 &&
+        getsockname(fd, (struct sockaddr *)&local, &len) == 0) addr = local.sin_addr.s_addr;
+    close(fd);
+    return addr;
+}
+
+static const char *ipstr(uint32_t a) {
+    struct in_addr in;
+    in.s_addr = a;
+    return a ? inet_ntoa(in) : "none";
+}
+
+static int register_mdns(void) {
+    return dnssd_register_raop(g_dnssd, g_port) || dnssd_register_airplay(g_dnssd, g_port);
+}
+
 static int start_raop(void) {
     raop_callbacks_t cb;
     memset(&cb, 0, sizeof(cb));
@@ -275,12 +316,13 @@ static int start_raop(void) {
     if (raop_start_httpd(g_raop, &port) < 0) { logmsg("raop_start_httpd failed"); return -1; }
     raop_set_port(g_raop, port);
     raop_set_dnssd(g_raop, g_dnssd);
-    if (dnssd_register_raop(g_dnssd, port) || dnssd_register_airplay(g_dnssd, port)) {
+    g_port = port;
+    if (register_mdns()) {
         logmsg("mDNS registration failed (is UDP 5353 free, and is the packet filter off?)");
         return -1;
     }
-    logmsg("\"%s\" ready on port %u, display %ux%u, sink %s", g_name, port, g_display[0], g_display[1],
-           g_file ? g_file : "tcp");
+    logmsg("\"%s\" ready on %s port %u, display %ux%u, sink %s", g_name, ipstr(mdns_ipv4()), port, g_display[0],
+           g_display[1], g_file ? g_file : "tcp");
     return 0;
 }
 
@@ -316,8 +358,19 @@ int main(int argc, char **argv) {
     signal(SIGTERM, on_signal);
 
     if (start_dnssd() || start_raop()) return 1;
-    while (!g_stop) {
+    uint32_t mdns_addr = mdns_ipv4();
+    for (unsigned tick = 0; !g_stop; tick++) {
         usleep(100000);
+        if (tick % 20 == 0 && g_open_conns == 0) {   /* every 2 s, never under a live session */
+            uint32_t a = mdns_ipv4();
+            if (a != mdns_addr) {                     /* re-registering restarts mdnsd, which picks the new address */
+                logmsg("network address %s -> %s: re-announcing \"%s\"", ipstr(mdns_addr), ipstr(a), g_name);
+                mdns_addr = a;
+                dnssd_unregister_raop(g_dnssd);
+                dnssd_unregister_airplay(g_dnssd);
+                if (register_mdns()) logmsg("mDNS registration failed");
+            }
+        }
         if (getppid() != parent) {                /* nbt-aad died (crash, Force Stop's SIGKILL): go with it */
             logmsg("parent process gone");
             break;
@@ -330,6 +383,12 @@ int main(int argc, char **argv) {
             raop_start_httpd(g_raop, &port);
             raop_set_port(g_raop, port);
             logmsg("httpd restarted on port %u", port);
+            if (port != g_port) {                     /* advertise the new port, or the phone can't reach us */
+                g_port = port;
+                dnssd_unregister_raop(g_dnssd);
+                dnssd_unregister_airplay(g_dnssd);
+                if (register_mdns()) logmsg("mDNS registration failed");
+            }
         }
     }
     logmsg("stopping");
