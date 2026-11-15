@@ -33,11 +33,20 @@ PLIST_INC    = -I$(PLIST)/include
 PLIST_LIB    = -L$(PLIST)/lib -lplist-2.0
 endif
 
-CPPFLAGS = $(TARGET_INC) -DNOHOLD $(PLIST_DEFS) -DOPENSSL_API_COMPAT=0x10101000L \
+# FFMPEG = an FFmpeg prefix for mirroring audio (AAC-ELD -> PCM; only the native "aac" decoder, LGPL). Empty = no audio.
+#          Host: include/ + lib/libavcodec, lib/libavutil (FFmpeg 8.1.3 built by build-ffmpeg-qnx.sh mac, or Homebrew's).
+#          QNX: include/ + lib/ffmpeg-aac.o, cross-built on the Mac by build-ffmpeg-qnx.sh (see README.md).
+FFMPEG  ?=
+ifneq ($(FFMPEG),)
+AUDIO_INC = -DMIRROR_AUDIO -I$(FFMPEG)/include
+AUDIO_LIB = -L$(FFMPEG)/lib -lavcodec -lavutil -lm
+endif
+
+CPPFLAGS = $(TARGET_INC) -DNOHOLD $(PLIST_DEFS) -DOPENSSL_API_COMPAT=0x10101000L $(AUDIO_INC) \
            -I$(UXPLAY)/lib -I$(UXPLAY)/lib/playfair -I$(UXPLAY)/lib/llhttp -I$(UXPLAY)/lib/mdnsd \
            -I$(OPENSSL)/include $(PLIST_INC)
 CFLAGS  ?= -O2 -Wall -std=gnu99
-LDLIBS   = $(PLIST_LIB) -L$(OPENSSL)/lib -lcrypto -lpthread
+LDLIBS   = $(AUDIO_LIB) $(PLIST_LIB) -L$(OPENSSL)/lib -lcrypto -lpthread
 
 airplay-mirrord: $(SRCS)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -o $@ $(SRCS) $(LDLIBS)
@@ -49,7 +58,8 @@ qnx: TARGET_INC = -Iqnx -Wc,-include,qnx/compat.h
 qnx: PLIST_HAVE =
 qnx: PLIST_DEFS = -DPLIST_210
 qnx: CFLAGS = -O2 -Wall -Wc,-std=gnu99 -D_QNX_SOURCE -march=armv7-a -mfpu=vfpv3 -mfloat-abi=softfp
-qnx: LDLIBS = $(PLIST_LIB) $(OPENSSL)/libcrypto.a -lsocket -lm
+qnx: AUDIO_LIB = $(if $(FFMPEG),$(FFMPEG)/lib/ffmpeg-aac.o)
+qnx: LDLIBS = $(AUDIO_LIB) $(PLIST_LIB) $(OPENSSL)/libcrypto.a -lsocket -lm
 qnx: airplay-mirrord
 
 clean:

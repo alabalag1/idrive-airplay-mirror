@@ -11,13 +11,15 @@
  *   [u8 type][u32 BE payload length][payload]
  *   type 1 = size:  u16 BE width, u16 BE height (stream size as the phone reports it)
  *   type 2 = frame: Annex-B access unit (SPS/PPS inline before IDR frames)
+ *   type 3 = audio: PCM s16le, 44100 Hz, stereo interleaved (decoded AAC-ELD, iPhone volume applied)
  *   connection close = mirroring stopped
- * Audio is dropped: the phone's audio already reaches the car over Bluetooth.
+ * Audio needs FFmpeg's native AAC decoder (LGPL; build with FFMPEG=..., see Makefile). Without it audio is dropped.
  */
 #include <arpa/inet.h>
 #include <errno.h>
 #include <netinet/in.h>
 #include <netinet/tcp.h>
+#include <pthread.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdbool.h>
@@ -35,6 +37,11 @@
 #include "stream.h"
 #include "sps.h"
 
+#ifdef MIRROR_AUDIO
+#include <math.h>
+#include <libavcodec/avcodec.h>
+#endif
+
 static const char *g_name = "iDrive";
 static const char *g_mac = "02:4e:42:54:41:44";   /* locally administered; fixed so the phone sees one device */
 static const char *g_file = NULL;
@@ -46,6 +53,7 @@ static int g_verbose = 0;
 static raop_t *g_raop = NULL;
 static dnssd_t *g_dnssd = NULL;
 static int g_sink = -1;
+static pthread_mutex_t g_sink_lock = PTHREAD_MUTEX_INITIALIZER;   /* video and audio threads both send */
 static FILE *g_fp = NULL;
 static unsigned g_size[2];                     /* last size sent to the sink */
 static unsigned short g_port;
@@ -67,13 +75,19 @@ static void logmsg(const char *fmt, ...) {
 
 /* ---------- sink ---------- */
 
-static void sink_close(const char *why) {
+static void sink_close_locked(const char *why) {
     if (g_sink >= 0) {
         close(g_sink);
         g_sink = -1;
         g_size[0] = g_size[1] = 0;
         logmsg("sink closed (%s)", why);
     }
+}
+
+static void sink_close(const char *why) {
+    pthread_mutex_lock(&g_sink_lock);
+    sink_close_locked(why);
+    pthread_mutex_unlock(&g_sink_lock);
 }
 
 static bool sink_open(void) {
@@ -116,14 +130,16 @@ static bool write_all(int fd, const unsigned char *p, size_t n) {
 }
 
 static void sink_send(unsigned char type, const unsigned char *payload, uint32_t len) {
-    if (!sink_open()) return;
-    if (g_fp) {                                  /* file mode: raw H.264 only */
+    pthread_mutex_lock(&g_sink_lock);
+    if (!sink_open()) {
+    } else if (g_fp) {                           /* file mode: raw H.264 only */
         if (type == 2) fwrite(payload, 1, len, g_fp);
-        return;
+    } else {
+        unsigned char hdr[5] = {type, (unsigned char)(len >> 24), (unsigned char)(len >> 16),
+                                (unsigned char)(len >> 8), (unsigned char)len};
+        if (!write_all(g_sink, hdr, sizeof(hdr)) || !write_all(g_sink, payload, len)) sink_close_locked("write failed");
     }
-    unsigned char hdr[5] = {type, (unsigned char)(len >> 24), (unsigned char)(len >> 16),
-                            (unsigned char)(len >> 8), (unsigned char)len};
-    if (!write_all(g_sink, hdr, sizeof(hdr)) || !write_all(g_sink, payload, len)) sink_close("write failed");
+    pthread_mutex_unlock(&g_sink_lock);
 }
 
 static void send_size(unsigned w, unsigned h) {
@@ -182,11 +198,92 @@ static void report_client_request(void *cls, char *deviceid, char *model, char *
     *admit = true;
 }
 
-/* Not used for screen mirroring (audio, HLS, pin/password): no-ops so lib/ never calls NULL. */
-static void audio_process(void *c, raop_ntp_t *n, audio_decode_struct *d) { (void)c; (void)n; (void)d; }
+/* Not used for screen mirroring (HLS, pin/password, audio metadata): no-ops so lib/ never calls NULL. */
 static void noop(void *c) { (void)c; }
 static double audio_set_client_volume(void *c) { (void)c; return 0.0; }
+
+#ifdef MIRROR_AUDIO
+/* Mirroring audio is AAC-ELD (ct 8), 44.1 kHz stereo, 480 samples per frame, one raw frame per RTP packet,
+   already decrypted by lib/. Decoded to s16 and sent as type 3. Runs on lib/'s audio thread, which only ever
+   calls these two callbacks, so the globals need no lock. */
+static AVCodecContext *g_aac = NULL;
+static AVPacket *g_pkt = NULL;
+static AVFrame *g_frm = NULL;
+static volatile float g_gain = 1.0f;
+static unsigned g_aac_errors = 0;
+
+static bool aac_open(void) {
+    static const uint8_t asc[4] = {0xf8, 0xe8, 0x50, 0x00};   /* AudioSpecificConfig: ELD, 44100, 2 ch, 480 spf */
+    static bool failed = false;
+    if (g_aac) return true;
+    if (failed) return false;
+    const AVCodec *codec = avcodec_find_decoder(AV_CODEC_ID_AAC);
+    AVCodecContext *c = codec ? avcodec_alloc_context3(codec) : NULL;
+    if (c && (c->extradata = av_mallocz(sizeof(asc) + AV_INPUT_BUFFER_PADDING_SIZE))) {
+        memcpy(c->extradata, asc, sizeof(asc));
+        c->extradata_size = sizeof(asc);
+        /* the ER/ELD path copies these into each frame and never sets them itself (GStreamer's caps do it for
+           UxPlay); without them every frame is rejected as "invalid frame was output by a decoder" */
+        c->sample_rate = 44100;
+        av_channel_layout_default(&c->ch_layout, 2);
+    }
+    g_pkt = av_packet_alloc();
+    g_frm = av_frame_alloc();
+    if (!c || !c->extradata || !g_pkt || !g_frm || avcodec_open2(c, codec, NULL) < 0) {
+        logmsg("AAC-ELD decoder unavailable: audio dropped");
+        avcodec_free_context(&c);
+        failed = true;
+        return false;
+    }
+    g_aac = c;
+    return true;
+}
+
+static inline int16_t to_s16(float f) {
+    f *= 32767.0f;
+    return f >= 32767.0f ? 32767 : f <= -32768.0f ? -32768 : (int16_t)lrintf(f);
+}
+
+static void audio_process(void *c, raop_ntp_t *n, audio_decode_struct *d) {
+    (void)c; (void)n;
+    static int16_t pcm[2 * 2048];
+    if (d->ct != 8) {                                /* AirPlay audio-only streaming (ALAC/AAC): not handled */
+        static unsigned char logged = 0;
+        if (d->ct != logged) { logmsg("audio ct %u ignored (only mirroring's AAC-ELD is decoded)", d->ct); logged = d->ct; }
+        return;
+    }
+    if (d->data_len <= 0 || g_sink < 0 || !aac_open()) return;   /* no video sink yet: nobody to play it */
+    g_pkt->data = d->data;
+    g_pkt->size = d->data_len;
+    if (avcodec_send_packet(g_aac, g_pkt) < 0) {
+        if (g_aac_errors++ % 500 == 0) logmsg("AAC-ELD: bad frame (%u so far)", g_aac_errors);
+        return;
+    }
+    while (avcodec_receive_frame(g_aac, g_frm) == 0) {
+        int ns = g_frm->nb_samples, ch = g_frm->ch_layout.nb_channels;
+        if (ns > 2048 || ch < 1 || g_frm->format != AV_SAMPLE_FMT_FLTP) continue;
+        const float *l = (const float *)g_frm->extended_data[0];
+        const float *r = (const float *)g_frm->extended_data[ch > 1 ? 1 : 0];
+        float g = g_gain;
+        for (int i = 0; i < ns; i++) {
+            pcm[2 * i] = to_s16(l[i] * g);
+            pcm[2 * i + 1] = to_s16(r[i] * g);
+        }
+        static bool first = true;
+        if (first) { logmsg("audio: AAC-ELD %d Hz, %d ch, %d samples per frame -> PCM", g_frm->sample_rate, ch, ns); first = false; }
+        sink_send(3, (const unsigned char *)pcm, (uint32_t)(ns * 4));   /* s16le: ARM and the Mac are little-endian */
+    }
+}
+
+/* iPhone volume, dB: -30 (lowest) .. 0, -144 = mute */
+static void audio_set_volume(void *c, float v) {
+    (void)c;
+    g_gain = v <= -144.0f ? 0.0f : powf(10.0f, (v > 0.0f ? 0.0f : v) / 20.0f);
+}
+#else
+static void audio_process(void *c, raop_ntp_t *n, audio_decode_struct *d) { (void)c; (void)n; (void)d; }
 static void audio_set_volume(void *c, float v) { (void)c; (void)v; }
+#endif
 static void audio_set_metadata(void *c, const void *b, int l) { (void)c; (void)b; (void)l; }
 static void audio_set_coverart(void *c, const void *b, int l) { (void)c; (void)b; (void)l; }
 static void audio_remote_control_id(void *c, const char *a, const char *b) { (void)c; (void)a; (void)b; }

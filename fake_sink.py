@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Stand-in for nbt-aad's mirror input (host testing): accepts airplay-mirrord on 127.0.0.1:52791,
-logs size messages, writes frames to OUT.h264. Check the result with: ffprobe OUT.h264 / ffplay OUT.h264"""
-import socket, struct, sys
+logs size messages, writes frames to OUT.h264 and audio (type 3, s16le 44.1 kHz stereo) to OUT.wav, one per session.
+Check the result with: ffprobe OUT.h264 / ffplay OUT.h264, afplay OUT.wav"""
+import socket, struct, sys, wave
 
 out = sys.argv[1] if len(sys.argv) > 1 else "mirror.h264"
 srv = socket.socket()
@@ -25,7 +26,9 @@ with open(out, "ab") as f:
     while True:
         c, _ = srv.accept()
         print("fake_sink: session started", flush=True)
-        frames = 0
+        frames = audio = 0
+        wav = wave.open(out.rsplit(".", 1)[0] + ".wav", "wb")
+        wav.setnchannels(2); wav.setsampwidth(2); wav.setframerate(44100)
         while (hdr := read_all(c, 5)) is not None:
             typ, n = hdr[0], struct.unpack(">I", hdr[1:])[0]
             payload = read_all(c, n) if n else b""
@@ -36,6 +39,10 @@ with open(out, "ab") as f:
             elif typ == 2:
                 f.write(payload)
                 frames += 1
+            elif typ == 3:
+                wav.writeframes(payload)
+                audio += len(payload) // 4
         c.close()
+        wav.close()
         f.flush()
-        print(f"fake_sink: session ended, {frames} frames", flush=True)
+        print(f"fake_sink: session ended, {frames} frames, {audio / 44100:.1f} s audio", flush=True)

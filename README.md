@@ -6,7 +6,8 @@ hands the phone's H.264 to [NBT-AAD](https://github.com/alabalag1/nbt-aad/tree/a
 `airplay-mirror`), which shows it through the car's hardware decoder.
 
 - Display only: AirPlay mirroring has no touch or knob channel back to the phone.
-- No audio: the phone's audio already reaches the car over Bluetooth.
+- Audio: the phone's AAC-ELD is decoded with FFmpeg's native AAC decoder (LGPL) and sent to NBT-AAD as PCM, which
+  plays it through the car's browser audio source. Built only with `FFMPEG=` (see Build); without it audio is dropped.
 
 This is a thin `main` around [UxPlay](https://github.com/FDH2/UxPlay)'s `lib/`, which does all the AirPlay work:
 - service discovery, with its bundled mDNS responder
@@ -33,6 +34,7 @@ Socket protocol, one TCP connection per mirroring session:
 [u8 type][u32 BE payload length][payload]
 type 1 = stream size: u16 BE width, u16 BE height (sent first, and again if the phone rotates)
 type 2 = Annex-B access unit, SPS/PPS inline before IDR frames
+type 3 = audio: PCM s16le, 44100 Hz, stereo interleaved (iPhone volume applied)
 connection closed = mirroring stopped
 ```
 
@@ -62,8 +64,8 @@ git clone --depth 1 --branch openssl-3.5.9 https://github.com/openssl/openssl.gi
 ### Host (macOS / Linux), for testing with an iPhone on the same Wi-Fi
 
 ```
-make                                      # macOS: brew install libplist openssl
-python3 fake_sink.py mirror.h264 &        # stands in for nbt-aad
+make FFMPEG=$(brew --prefix ffmpeg)       # macOS: brew install libplist openssl ffmpeg
+python3 fake_sink.py mirror.h264 &        # stands in for nbt-aad; audio goes to mirror.wav
 ./airplay-mirrord -n iDrive-test          # iPhone: Control Center → Screen Mirroring → iDrive-test
 ffprobe mirror.h264
 ```
@@ -90,6 +92,12 @@ ffprobe mirror.h264
    make qnx OPENSSL=openssl-src PLIST_SRC=libplist-2.2.0
    ```
    The flags were tested from a batch file; this exact `make` invocation hasn't been run yet.
+3. **Audio (optional):** FFmpeg's AAC decoder is cross-built on the Mac, not in the SDP: `build-ffmpeg-qnx.sh`
+   (project folder `third_party/`) runs FFmpeg 8.1.3's configure with clang as a QNX 6.5 compiler (`qnx-clang`: the
+   SDP's headers and libraries, qcc's predefined macros, EABI softfp) and merges the objects into one
+   `ffmpeg-aac.o` (Apple's `ar` can't index ELF). Then add `-DMIRROR_AUDIO -I<prefix>/include` when compiling
+   `airplay_mirrord.c` and `<prefix>/lib/ffmpeg-aac.o` when linking (`make qnx ... FFMPEG=<prefix>`). Two shims:
+   `static_assert` for QNX's pre-C11 `<assert.h>`, and the RTABI `__aeabi_memcpy`/`memclr` helpers clang emits.
 
 The result needs only `libc.so.3`, `libm.so.2` and `libsocket.so.3`, which are already on the car.
 
