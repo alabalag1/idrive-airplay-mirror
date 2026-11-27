@@ -1,0 +1,489 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<pluginApps>
+  <pluginApp applicationType="Custom" applicationWeight="200" entryButtonFocusID="32752" insertAfterFocusID="2270" insertStateID="20" text="Android Auto">
+    <comment/>
+    <entryButton action="5" id="1" model="3" imageModel="4" previewModel="13">
+      <properties/>
+    </entryButton>
+    <actions>
+      <hmiAction id="5" target="10"/>
+      <raAction id="2"/>
+      <raAction id="21"/>
+      <raAction id="22"/>
+      <raAction id="23"/>
+      <raAction id="24"/>
+      <raAction id="26"/>
+      <raAction id="27"/>
+      <raAction id="28"/>
+      <raAction id="29"/>
+      <raAction id="30"/>
+      <raAction id="167"/>
+      <raAction id="470"/>
+      <raAction id="173"/>
+      <raAction id="174"/>
+      <hmiAction id="25" target="12"/>
+      <hmiAction id="81" target="15"/>
+      <hmiAction id="80" target="14"/>
+      <hmiAction id="414" target="54"/>
+      <raAction id="411"/>
+      <raAction id="412"/>
+      <raAction id="413"/>
+      <raAction id="415"/>
+      <raAction id="83"/>
+      <raAction id="87"/>
+      <raAction id="91"/>
+      <raAction id="120"/>
+      <raAction id="124"/>
+      <raAction id="474"/>
+      <raAction id="478"/>
+      <raAction id="132"/>
+      <raAction id="136"/>
+      <raAction id="137"/>
+      <raAction id="159"/>
+      <hmiAction id="420" target="18"/>
+      <raAction id="421"/>
+      <raAction id="422"/>
+      <raAction id="423"/>
+      <raAction id="424"/>
+      <raAction id="425"/>
+      <raAction id="426"/>
+      <raAction id="248"/>
+      <raAction id="601"/>
+    </actions>
+    <models>
+      <textIdModel id="3" textId="1">
+        <synonyms/>
+      </textIdModel>
+      <imageIdModel id="4" imageId="55001"/>
+      <imageIdModel id="12" imageId="55002"/>
+      <raPreviewModel id="13" modelType="StatePreview" previewState="11"/>
+      <textIdModel id="31" textId="10">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="32" textId="11">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="33" textId="12">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="34"/>
+      <textIdModel id="35" textId="15">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="36" textId="16">
+        <synonyms/>
+      </textIdModel>
+      <raListModel id="37" modelType="Richtext"/>
+      <textIdModel id="400" textId="400">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="401"/>
+      <textIdModel id="404" textId="404">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="402"/>
+      <textIdModel id="405" textId="405">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="403"/>
+      <textIdModel id="406" textId="406">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="455"/>
+      <textIdModel id="417" textId="408">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="407" textId="407">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="251"/>
+      <raBoolModel id="38"/>
+      <textIdModel id="39" textId="18">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="42"/>
+      <textIdModel id="43" textId="19">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="44"/>
+      <textIdModel id="45" textId="20">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="46"/>
+      <textIdModel id="47" textId="21">
+        <synonyms/>
+      </textIdModel>
+      <raDataModel id="163" modelType="Richtext"/>
+      <raDataModel id="164" modelType="Richtext"/>
+
+      <!-- rhmiapp-96: live nbt-aad status on the Settings page, and the car manufacturer choice. -->
+      <raDataModel id="430" modelType="Richtext"/>
+      <raBoolModel id="450"/>
+      <raBoolModel id="451"/>
+      <raBoolModel id="452"/>
+      <raBoolModel id="453"/>
+      <raBoolModel id="454"/>
+      <textIdModel id="165" textId="45">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="170"/>
+      <textIdModel id="168" textId="46">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="471"/>
+      <textIdModel id="472" textId="49">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="175"/>
+      <raBoolModel id="177"/>
+      <textIdModel id="178" textId="48">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="176" textId="47">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="48"/>
+      <textIdModel id="49" textId="22">
+        <synonyms/>
+      </textIdModel>
+      <raIntModel id="40" modelType="NativeStateID" value="1"/>
+      <raIntModel id="41" modelType="NativeStateID" value="20"/>
+      <textIdModel id="82" textId="23">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="84"/>
+      <textIdModel id="85" textId="24">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="88"/>
+      <textIdModel id="89" textId="25">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="92"/>
+      <textIdModel id="93" textId="26">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="121"/>
+      <textIdModel id="122" textId="27">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="125"/>
+      <textIdModel id="126" textId="28">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="475"/>
+      <textIdModel id="476" textId="51">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="479"/>
+      <textIdModel id="480" textId="52">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="134" textId="29">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="138" textId="30">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="139" textId="31">
+        <synonyms/>
+      </textIdModel>
+      <!-- textIds 32-43: the PF rows' step / result texts, set at runtime. Declared (unbound) because iDrive drops the
+           whole NbtAad_ALL_Texts.zip (every label blank) when it has an ID above the highest one declared here. -->
+      <textIdModel id="143" textId="32">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="144" textId="33">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="145" textId="34">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="146" textId="35">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="147" textId="36">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="148" textId="37">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="149" textId="38">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="150" textId="39">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="151" textId="40">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="152" textId="41">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="153" textId="42">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="154" textId="43">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="160"/>
+      <textIdModel id="161" textId="44">
+        <synonyms/>
+      </textIdModel>
+      <raBoolModel id="250"/>
+      <!-- iPhone Mirroring page (hmiState 610): status + how-to lines (Richtext, filled by the app), Show row -->
+      <raDataModel id="602" modelType="Richtext"/>
+      <raDataModel id="603" modelType="Richtext"/>
+      <raDataModel id="604" modelType="Richtext"/>
+      <raDataModel id="605" modelType="Richtext"/>
+      <raDataModel id="606" modelType="Richtext"/>
+      <textIdModel id="607" textId="601">
+        <synonyms/>
+      </textIdModel>
+      <textIdModel id="608" textId="600">
+        <synonyms/>
+      </textIdModel>
+    </models>
+    <events>
+      <focusEvent id="54" target="16"/>
+      <focusEvent id="50" targetModel="40"/>
+      <focusEvent id="51" targetModel="41"/>
+      <focusEvent id="52" target="13"/>
+      <focusEvent id="53" target="10"/>
+      <focusEvent id="609" target="610"/>
+    </events>
+    <hmiStates>
+      <hmiState id="10" text="Android Auto" textModel="3">
+        <components>
+          <button action="21" id="61" model="31" text="Start Android Auto"/>
+          <button action="22" id="62" model="32" text="Force Stop"/>
+          <button action="23" id="63" model="33" text="Restart"/>
+          <separator id="66"/>
+          <button action="80" id="81" model="82" text="Settings"/>
+          <button action="25" id="65" model="36" text="About"/>
+          <button action="81" id="166" model="165" text="Version"/>
+        </components>
+      </hmiState>
+      <hmiState id="12" parentId="10" text="About" textModel="36">
+        <properties>
+          <property id="24" value="3"/>
+        </properties>
+        <components>
+          <list id="75" model="37">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </list>
+        </components>
+      </hmiState>
+      <!-- Screen exclusivity (Fork F): iDrive is held on this inert state while Android Auto is on screen, so knob
+           turns / pushes / tilts and touches land on it (nothing selectable) instead of iDrive menus underneath. Same
+           idea as iDrive's own ST_CarPlay state for native CarPlay. Entered with focusEvent 52. -->
+      <hmiState id="13" parentId="10" text="Android Auto" textModel="3">
+        <components>
+          <image id="71" model="12">
+            <properties>
+              <property id="2" value="false"/>
+              <property id="3" value="true"/>
+              <property id="9" value="549"/>
+              <property id="10" value="484"/>
+              <property id="20" value="0"/>
+              <property id="21" value="0"/>
+            </properties>
+          </image>
+        </components>
+      </hmiState>
+      <hmiState id="11" text="Android Auto" textModel="3">
+        <components>
+          <image id="70" model="12">
+            <properties>
+              <property id="3" value="true"/>
+              <property id="9" value="549"/>
+              <property id="10" value="484"/>
+              <property id="20" value="0"/>
+              <property id="21" value="0"/>
+            </properties>
+          </image>
+        </components>
+      </hmiState>
+      <!-- Settings (rhmiapp-39): the six checkboxes, reached from the Settings row (hmiAction 80) in hmiState 10.
+           Wired like the About page (state 12): parentId 10, so BACK returns to the menu. Checkboxes in a child state
+           are the normal pattern - BMW's own SecurityMenu.xml: hmiState 856 parentId 854 ("Werkstattmodus") holds four
+           <checkbox> rows, opened from a button in 854. Kept LAST in this list: the framework numbers plugin states
+           50000 + XML order, so appending does not move state 13 (50002) or state 10 (50000). -->
+      <hmiState id="14" parentId="10" text="Settings" textModel="82">
+        <properties>
+          <property id="24" value="3"/>
+        </properties>
+        <components>
+          <checkbox action="24" id="64" model="34" text="Start automatically" textModel="35"/>
+          <checkbox action="26" id="67" model="38" text="Save logs to USB" textModel="39"/>
+          <checkbox action="27" id="68" model="42" text="MENU key opens iDrive" textModel="43"/>
+          <checkbox action="28" id="69" model="44" text="Show driving mode changes" textModel="45"/>
+          <checkbox action="29" id="72" model="46" text="Show navigation in HUD/gauge cluster" textModel="47"/>
+          <checkbox action="426" id="260" model="251" text="Cyrillic street names in HUD" textModel="407"/>
+          <checkbox action="167" id="169" model="170" text="Show directions at any distance" textModel="168"/>
+          <checkbox action="470" id="473" model="471" text="Song title in gauge cluster" textModel="472"/>
+          <checkbox action="173" id="174" model="175" text="Disable logging (performance test)" textModel="176"/>
+          <checkbox action="174" id="180" model="177" text="Prompts on car radio (BT, beta)" textModel="178"/>
+          <checkbox action="30" id="73" model="48" text="Show iDrive warnings" textModel="49"/>
+          <checkbox action="83" id="86" model="84" text="Android Auto over USB" textModel="85"/>
+          <checkbox action="87" id="90" model="88" text="Use Phone GPS" textModel="89"/>
+          <checkbox action="91" id="94" model="92" text="Use WiFi Direct Network (own password)" textModel="93"/>
+          <checkbox action="120" id="123" model="121" text="Use Native Audio instead of Bluetooth" textModel="122"/>
+          <checkbox action="124" id="127" model="125" text="Native Functionality Media Controls Restore" textModel="126"/>
+          <checkbox action="474" id="477" model="475" text="Switch 2 Finger Gesture to Mute" textModel="476"/>
+          <checkbox action="478" id="481" model="479" text="Nav prompts mixed into Music" textModel="480"/>
+          <checkbox action="159" id="162" model="160" text="CarPlay compatibility" textModel="161"/>
+          <checkbox action="248" id="249" model="250" text="Disable Favorites Bar"/>
+          <button action="414" id="407" model="400" text="HUD profiles"/>
+          <separator id="142"/>
+          <button action="132" id="135" model="134" text="Install PF Rules"/>
+          <button action="136" id="140" model="138" text="Check PF Rules"/>
+          <button action="137" id="141" model="139" text="Uninstall PF Rules"/>
+          <button action="420" id="461" text="Car manufacturer"/>
+        </components>
+      </hmiState>
+      <!-- Build versions, filled when the page is shown (BasicString into two Richtext labels): the daemon build
+           tag scanned out of /opt/aa/nbt-aad, and this app's compile-time version. Appended after state 14 so the
+           50000+n numbering of the existing states does not move. -->
+      <hmiState id="15" parentId="10" text="Version" textModel="165">
+        <components>
+          <label id="171" model="163" text="Android Auto:">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <label id="172" model="164" text="RHMI app:">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+        </components>
+      </hmiState>
+          <hmiState id="54" parentId="14" text="HUD profiles" textModel="400">
+        <components>
+          <radiobutton action="411" id="408" model="401" text="..." textModel="404"/>
+          <radiobutton action="412" id="409" model="402" text="..." textModel="405"/>
+          <radiobutton action="415" id="416" model="455" text="F-Series (6WA-F15)" textModel="417"/>
+          <radiobutton action="413" id="410" model="403" text="..." textModel="406"/>
+        </components>
+      </hmiState>
+
+      <hmiState id="18" parentId="14" text="Car manufacturer">
+        <properties><property id="24" value="3"/></properties>
+        <components>
+          <radiobutton action="421" id="462" model="450" text="Auto"/>
+          <radiobutton action="422" id="463" model="451" text="BMW"/>
+          <radiobutton action="423" id="464" model="452" text="Toyota"/>
+          <radiobutton action="424" id="465" model="453" text="MINI"/>
+          <radiobutton action="425" id="466" model="454" text="Rolls-Royce"/>
+        </components>
+      </hmiState>
+      <!-- iPhone Mirroring (rhmiapp-97-mirror): opened by the "iPhone Mirroring" entry (raAction 600, focusEvent 609).
+           Appended after the last state so the 50000+n numbering of the existing states does not move. -->
+      <hmiState id="610" text="iPhone Mirroring" textModel="608">
+        <components>
+          <label id="612" model="602" text="Status">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <label id="613" model="603" text="1.">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <label id="614" model="604" text="Wi-Fi">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <label id="615" model="605" text="2.">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <label id="616" model="606" text="Mirroring">
+            <properties>
+              <property id="2" value="false"/>
+            </properties>
+          </label>
+          <button action="601" id="611" model="607" text="Show iPhone screen"/>
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+  <!-- One-press entry "Open Android Auto" (raAction 2), right after the menu entry. Property 55 is its UUID: without
+       one, iDrive refuses to store a plugin entry on a favourite key. Keep the UUID fixed: a new one orphans keys
+       already stored. Connected: Android Auto comes to the front; otherwise our menu opens (focusEvent 53) with the
+       status, and nbt-aad is started if needed. -->
+  <pluginApp applicationType="Custom" applicationWeight="199" entryButtonFocusID="32753" insertAfterFocusID="32752" insertStateID="20" text="Open Android Auto">
+    <comment/>
+    <entryButton action="2" id="101" model="103" imageModel="104" previewModel="113">
+      <properties>
+        <property id="55" value="02773afe-a0dc-564a-95d8-a4768ea38a65"/>
+      </properties>
+    </entryButton>
+    <actions>
+      <raAction id="2"/>
+    </actions>
+    <models>
+      <textIdModel id="103" textId="14">
+        <synonyms/>
+      </textIdModel>
+      <imageIdModel id="104" imageId="55001"/>
+      <imageIdModel id="112" imageId="55002"/>
+      <raPreviewModel id="113" modelType="StatePreview" previewState="110"/>
+    </models>
+    <hmiStates>
+      <hmiState id="110" text="Open Android Auto" textModel="103">
+        <components>
+          <image id="111" model="112">
+            <properties>
+              <property id="3" value="true"/>
+              <property id="9" value="549"/>
+              <property id="10" value="484"/>
+              <property id="20" value="0"/>
+              <property id="21" value="0"/>
+            </properties>
+          </image>
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+<!-- "iPhone Mirroring" entry (raAction 600): starts nbt-aad if needed (it runs the AirPlay receiver) and opens
+       hmiState 610 with the status and the steps. -->
+  <pluginApp applicationType="Custom" applicationWeight="198" entryButtonFocusID="32754" insertAfterFocusID="32753" insertStateID="20" text="iPhone Mirroring">
+    <comment/>
+    <entryButton action="600" id="617" model="618" imageModel="619" previewModel="620">
+      <properties/>
+    </entryButton>
+    <actions>
+      <raAction id="600"/>
+    </actions>
+    <models>
+      <textIdModel id="618" textId="600">
+        <synonyms/>
+      </textIdModel>
+      <imageIdModel id="619" imageId="55001"/>
+      <imageIdModel id="621" imageId="55002"/>
+      <raPreviewModel id="620" modelType="StatePreview" previewState="622"/>
+    </models>
+    <hmiStates>
+      <hmiState id="622" text="iPhone Mirroring" textModel="618">
+        <components>
+          <image id="623" model="621">
+            <properties>
+              <property id="3" value="true"/>
+              <property id="9" value="549"/>
+              <property id="10" value="484"/>
+              <property id="20" value="0"/>
+              <property id="21" value="0"/>
+            </properties>
+          </image>
+        </components>
+      </hmiState>
+    </hmiStates>
+  </pluginApp>
+</pluginApps>
