@@ -76,7 +76,7 @@
 #include <string>
 #endif
 
-#define NBT_AAD_APP_VERSION "rhmiapp-97-mirror (" __DATE__ " " __TIME__ ")"
+#define NBT_AAD_APP_VERSION "rhmiapp-98-cdsprobe (" __DATE__ " " __TIME__ ")"
 
 extern char** environ;
 
@@ -902,6 +902,35 @@ bmw::PluginApp* g_runApp = NULL;
 
 void runnableNoop(void*) {}
 
+// CDS probe (rhmiapp-66): with /opt/aa/cds-probe present, logs how often iDrive's CDS publishes the values the
+// iDriveDeck gauges read over the diagnostic gateway (gone on a start without the OBD cable). Read-only, off by default.
+// ponytail: logging only; a gauge feed from CDS is a later step if the rates are usable.
+uint32_t nowMs();
+const char* const kProbeProps[] = {"engine.RPMSpeed", "driving.speedActual", "engine.temperature", "engine.torque",
+                                   "driving.acceleration", "driving.acceleratorPedal"};
+const unsigned kProbeCount = sizeof(kProbeProps) / sizeof(kProbeProps[0]);
+unsigned g_probeUpdates[kProbeCount];
+uint32_t g_probeSince[kProbeCount];
+
+template <unsigned I> bool onProbe(void*, const bmw::BasicString<unsigned short>& value) {
+    char text[160];
+    size_t n = 0;
+    const unsigned short* p = value.raw();
+    while (p && p[n] && n < sizeof(text) - 1) { text[n] = (p[n] < 0x80) ? (char)p[n] : '?'; ++n; }
+    text[n] = 0;
+    const uint32_t now = nowMs();
+    if (!g_probeUpdates[I]++) {
+        g_probeSince[I] = now;
+        alog("cds-probe %s first '%s'", kProbeProps[I], text);
+    } else if ((uint32_t)(now - g_probeSince[I]) >= 5000u) {   // one line per property per 5 s at most
+        alog("cds-probe %s: %u updates in %u ms, last '%s'", kProbeProps[I], g_probeUpdates[I] - 1,
+             (unsigned)(now - g_probeSince[I]), text);
+        g_probeUpdates[I] = 1;
+        g_probeSince[I] = now;
+    }
+    return true;
+}
+
 bool holdEnabled();
 bool onGraphicalContext(void*, const bmw::BasicString<unsigned short>&);
 
@@ -964,6 +993,18 @@ void runnableRun(void* /*self*/) {
             d.stub = i == 0 ? &onCallStatus0 : &onCallStatus1;
             g_runApp->cdsAddPropertyChangedEventHandler(prop, 0, d);
             alog("CDS handler for %s registered", kCallProps[i]);
+        }
+    }
+    if (fileExists("/opt/aa/cds-probe")) {
+        bool (*const stubs[])(void*, const bmw::BasicString<unsigned short>&) =
+            {&onProbe<0>, &onProbe<1>, &onProbe<2>, &onProbe<3>, &onProbe<4>, &onProbe<5>};
+        for (unsigned i = 0; i < kProbeCount; ++i) {
+            bmw::BasicString<char> prop(kProbeProps[i]);
+            bmw::CdsDelegate d;
+            d.object = g_runApp;
+            d.stub = stubs[i];
+            g_runApp->cdsAddPropertyChangedEventHandler(prop, 0, d);
+            alog("CDS probe handler for %s registered", kProbeProps[i]);
         }
     }
 }
