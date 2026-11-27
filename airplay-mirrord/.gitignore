@@ -1,0 +1,7 @@
+airplay-mirrord
+*.o
+*.h264
+/UxPlay
+/libplist-2.2.0
+/openssl-src
+__pycache__/
