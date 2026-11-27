@@ -2,8 +2,8 @@
 
 AirPlay **screen-mirroring** receiver for the BMW NBT Evo (iDrive 6) head unit, as in the Toyota GR Supra (J29),
 QNX 6.5 on armv7le. It makes the car show up as **iDrive** in the iPhone's Control Center → Screen Mirroring, and
-hands the phone's H.264 to [NBT-AAD](https://github.com/alabalag1/nbt-aad/tree/airplay-mirror) (branch
-`airplay-mirror`), which shows it through the car's hardware decoder.
+hands the phone's H.264 to NBT-AAD ([`../nbt-aad`](../nbt-aad) in this repo), which shows it through the car's
+hardware decoder.
 
 - Display only: AirPlay mirroring has no touch or knob channel back to the phone.
 - Audio: the phone's AAC-ELD is decoded with FFmpeg's native AAC decoder (LGPL) and sent to NBT-AAD as PCM, which
@@ -14,8 +14,7 @@ This is a thin `main` around [UxPlay](https://github.com/FDH2/UxPlay)'s `lib/`, 
 - RTSP, FairPlay and pairing
 - decryption, and AVCC → Annex-B conversion
 
-Status: works end to end on a Mac with an iPhone 16 Pro Max (964 frames of H.264 332x720 portrait, 0 decode
-errors). Builds and links for QNX 6.5 armv7le. **Not yet run on the car.**
+Status: runs on a BMW G30 NBT Evo (picture, rotation, audio). See the [top-level README](../README.md).
 
 ## How it fits together
 
@@ -92,8 +91,8 @@ ffprobe mirror.h264
    make qnx OPENSSL=openssl-src PLIST_SRC=libplist-2.2.0
    ```
    The flags were tested from a batch file; this exact `make` invocation hasn't been run yet.
-3. **Audio (optional):** FFmpeg's AAC decoder is cross-built on the Mac, not in the SDP: `build-ffmpeg-qnx.sh`
-   (project folder `third_party/`) runs FFmpeg 8.1.3's configure with clang as a QNX 6.5 compiler (`qnx-clang`: the
+3. **Audio (optional):** FFmpeg's AAC decoder is cross-built on the Mac, not in the SDP: `ffmpeg/build-ffmpeg-qnx.sh`
+   runs FFmpeg 8.1.3's configure with clang as a QNX 6.5 compiler (`qnx-clang`: the
    SDP's headers and libraries, qcc's predefined macros, EABI softfp) and merges the objects into one
    `ffmpeg-aac.o` (Apple's `ar` can't index ELF). Then add `-DMIRROR_AUDIO -I<prefix>/include` when compiling
    `airplay_mirrord.c` and `<prefix>/lib/ffmpeg-aac.o` when linking (`make qnx ... FFMPEG=<prefix>`). Two shims:
@@ -115,13 +114,9 @@ QNX 6.5 / gcc 4.4.2 quirks this works around:
 
 ## Install on the car
 
-See the NBT-AAD branch for the full steps. In short:
-1. **Back up first.**
-2. **Test the receiver alone:** run `/tmp/airplay-mirrord -n iDrive -f /mnt/umassXXXX/mirror.h264` from the car
-   shell, with the stock NBT-AAD running so `pfctl -d` has run. Mirror from the iPhone after joining the car's Wi-Fi
-   and stopping CarPlay for this car. Then `ffprobe` the file.
-3. **Full install:** copy it to `/opt/aa/airplay-mirrord`, `chmod 755`, and install NBT-AAD from the
-   `airplay-mirror` branch.
+Use [`../car/install.sh`](../car/install.sh) (see the top-level README). To test the receiver alone first, run
+`/tmp/airplay-mirrord -n iDrive -f /mnt/umassXXXX/mirror.h264` from the car shell with NBT-AAD running (so its
+`pfctl -d` has run), mirror from the iPhone on the car's Wi-Fi, then `ffprobe` the file.
 
 ## License
 

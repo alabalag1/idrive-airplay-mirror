@@ -5,3 +5,8 @@ airplay-mirrord
 /libplist-2.2.0
 /openssl-src
 __pycache__/
+/ffmpeg/ffmpeg
+/ffmpeg/qnx650
+/ffmpeg/build-ffmpeg-*/
+/ffmpeg/ffmpeg-qnx
+/ffmpeg/ffmpeg-mac

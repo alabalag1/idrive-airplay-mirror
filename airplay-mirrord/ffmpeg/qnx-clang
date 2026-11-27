@@ -1,0 +1,13 @@
+#!/bin/sh
+# clang as a QNX 6.5 SP1 armv7le C compiler (same macros / ABI as qcc -Vgcc_ntoarmv7le: EABI, softfp, VFPv3).
+# Used to cross-build FFmpeg's AAC decoder on the Mac; the result is a static archive that qcc links in the VM.
+# Links (for configure's checks only) with ld.lld against the SDP's crt objects, libc, libm and libgcc.
+D=$(cd "$(dirname "$0")" && pwd); SYS=$D/qnx650
+LLD=${LLD:-$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/gcc-ld/ld.lld}
+CF="--target=armv7a-none-eabi -mfloat-abi=softfp -mfpu=vfpv3 -mno-unaligned-access -fno-short-enums -nostdinc
+ -isystem $(clang -print-resource-dir)/include -isystem $SYS/usr/include
+ -D__QNX__ -D__QNXNTO__ -D__unix__ -D__unix -D__ARM__ -D__LITTLEENDIAN__ -D__ELF__ -include $D/qnx650-compat.h -Wno-unused-command-line-argument"
+for a in "$@"; do case "$a" in -c|-E|-S|-M|-MM) exec clang $CF "$@";; esac; done
+L=$SYS/armle-v7/lib
+exec clang $CF -nostdlib -fuse-ld=lld --ld-path="$LLD" -Wl,--dynamic-linker=/usr/lib/ldqnx.so.2 \
+  $L/crt1.o $L/crti.o $L/crtbegin.o "$@" -L$L -L$SYS/armle-v7/usr/lib -lm -lc $L/libgcc-eabi.a $L/crtend.o $L/crtn.o

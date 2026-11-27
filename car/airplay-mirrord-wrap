@@ -1,0 +1,13 @@
+#!/bin/sh
+# nbt-aad starts this as the AirPlay receiver (NBT_MIRROR_CMD in /opt/aa/nbt-aad.env). The car routes all multicast
+# (224/4) over vlan73, BMW's internal network, so mDNS ("iDrive") went out there and the phone got an address it can't
+# reach. This keeps 224.0.0.251 on the CarPlay hotspot (uap0) while the receiver runs, then runs the receiver itself
+# (exec: same pid, so nbt-aad still tracks and stops the real receiver).
+# ponytail: hotspot address fixed at 172.16.224.1 (iap2 hotspot on this car); the receiver-side fix replaces this.
+( while kill -0 $$ 2>/dev/null; do
+      if ifconfig uap0 2>/dev/null | grep -q 'inet 172.16.224.1 ' && ! route -n get 224.0.0.251 2>/dev/null | grep -q uap0; then
+          route add -host 224.0.0.251 -interface 172.16.224.1 >/dev/null 2>&1 && echo "[airplay-mirrord-wrap] mDNS routed via uap0"
+      fi
+      sleep 5
+  done ) &
+exec /opt/aa/airplay-mirrord "$@"
