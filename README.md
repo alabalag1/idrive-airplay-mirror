@@ -12,22 +12,24 @@ mirroring to it and an AirPlay receiver next to it.
 
 | Folder | What | License |
 |---|---|---|
-| [`nbt-aad/`](nbt-aad) | A full copy of NBT-AAD v1.9.120 (upstream `main`, `0a2bcaf`) with its history, plus 4 commits of ours (below) | PolyForm Noncommercial 1.0.0 (theirs) |
+| [`nbt-aad/`](nbt-aad) | NBT-AAD v1.9.120 with the merged upstream freeze fix and our mirroring changes, synced from `c82621e` | PolyForm Noncommercial 1.0.0 (theirs) |
 | [`airplay-mirrord/`](airplay-mirrord) | The AirPlay receiver: a small `main` around [UxPlay](https://github.com/FDH2/UxPlay)'s `lib/` (discovery, pairing, FairPlay, decryption), AAC-ELD audio via FFmpeg | GPL-3.0-or-later |
 | [`car/`](car) | Installer, read-only check, and the mDNS wrapper the receiver runs under | GPL-3.0-or-later |
 
-Our commits on top of NBT-AAD (`git log 0a2bcaf..HEAD -- nbt-aad`):
-1. **The iDrive app never blocks iDrive's shared plugin threads** (fixes iDrive freezing with other plugins such as
-   iDriveDeck's gauges). The same commit as
-   [Sq00ky/Supra-iDrive6-Android-Auto#370](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/pull/370).
-2. **iPhone screen mirroring** with its own iDrive entry: mirror input on 127.0.0.1:52791, decoder rebuilt per stream
-   size (rotation), the "iPhone Mirroring" page (rhmiapp-97-mirror; XML ids 600-623, texts 600/601).
-3. **Mirroring audio** through the car's browser audio source, released after 2 s of silence.
-4. **Controller input steps the picture aside**: any key, tilt or knob turn while the iPhone is mirrored shows iDrive;
-   the page's "Show iPhone screen" brings the picture back.
+Upstream `7e85ac3` includes the [fix for iDrive freezing when NBT-AAD runs alongside gauge apps](https://github.com/Sq00ky/Supra-iDrive6-Android-Auto/pull/370).
 
-To follow upstream: rebase these 4 commits onto its new `main` (branch `feature/iphone-mirroring-v1.9.120` of
-[alabalag1/Supra-iDrive6-Android-Auto](https://github.com/alabalag1/Supra-iDrive6-Android-Auto)), then replace `nbt-aad/` here.
+The mirroring branch adds:
+
+1. **iPhone screen mirroring** with its own iDrive entry: mirror input on 127.0.0.1:52791, decoder rebuilt per stream
+   size (rotation), the "iPhone Mirroring" page (rhmiapp-97-mirror; XML ids 600-623, texts 600/601).
+2. **Mirroring audio** through the car's browser audio source, released after 2 s of silence.
+3. **Controller input steps the picture aside**: any key, tilt or knob turn while the iPhone is mirrored shows iDrive;
+   the page's "Show iPhone screen" brings the picture back.
+4. **Optional vehicle data logging** in `rhmiapp-98-cdsprobe`, enabled by `/opt/aa/cds-probe`.
+
+The source branch is `feature/iphone-mirroring-v1.9.120`. To update this copy, sync `nbt-aad/` from that branch and
+build the daemon and iDrive plugin from the same revision.
+[Source fork](https://github.com/alabalag1/Supra-iDrive6-Android-Auto)
 
 ## How it works
 
@@ -44,7 +46,7 @@ when it connects.
 
 Runs on a **BMW G30 NBT Evo** (firmware NBTevo_S19322l) with an iPhone, 2026-11:
 picture, rotation, audio, iDrive entry, controller step-aside, CarPlay afterwards. All of that was tested on
-NBT-AAD v1.9.78; the rebase onto v1.9.120 (2026-11-27) builds, but has not been tested in the car yet. Known limits:
+NBT-AAD v1.9.78. The v1.9.120 candidate still needs its first test in the car. Known limits:
 
 - **Black bars at the sides.** iOS mirrors in the phone's own shape (landscape 1280x590, 2.17:1), whatever size is
   offered; the panel is 2.67:1. Cropping or stretching made it worse, so the whole picture is shown.
